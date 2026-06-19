@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparador de deteccion de objetos</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --text: #172026;
+      --muted: #607080;
+      --line: #d9e0e7;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --second: #2563eb;
+      --soft-accent: #d9f3ef;
+      --soft-second: #dceafe;
+      --danger: #b42318;
+      --shadow: 0 12px 28px rgba(21, 32, 43, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .topbar {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 14px;
+      min-width: 180px;
+      text-align: right;
+    }
+
+    main {
+      width: min(1180px, calc(100% - 32px));
+      margin: 22px auto;
+    }
+
+    .uploader {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .file-control {
+      min-width: 0;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fbfcfd;
+      color: var(--text);
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 18px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: var(--accent-dark);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .error {
+      margin-top: 12px;
+      color: var(--danger);
+      font-weight: 700;
+      min-height: 20px;
+    }
+
+    .preview {
+      margin-top: 18px;
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .preview img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      background: #eef2f5;
+      border-radius: 6px;
+    }
+
+    .metrics-board {
+      margin-top: 18px;
+      display: none;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .metrics-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfcfd;
+      min-height: 92px;
+    }
+
+    .metric-name {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+      word-break: break-word;
+    }
+
+    .metric-help {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 74px;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+
+    .chart-track {
+      height: 28px;
+      border-radius: 6px;
+      background: #edf1f5;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .chart-fill {
+      height: 100%;
+      min-width: 2px;
+      border-radius: 6px;
+      transition: width 280ms ease;
+    }
+
+    .chart-fill.faster {
+      background: var(--accent);
+    }
+
+    .chart-fill.yolo {
+      background: var(--second);
+    }
+
+    .chart-value {
+      color: var(--muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .chart-title {
+      margin: 16px 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.faster {
+      background: var(--accent);
+    }
+
+    .dot.yolo {
+      background: var(--second);
+    }
+
+    .note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .results {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .model {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .model-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .model h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .metric {
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .model-image {
+      min-height: 340px;
+      background: #eef2f5;
+      display: grid;
+      place-items: center;
+    }
+
+    .model-image img {
+      width: 100%;
+      height: 100%;
+      max-height: 480px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 28px;
+      text-align: center;
+    }
+
+    .detections {
+      margin: 0;
+      padding: 14px 16px 16px;
+      min-height: 156px;
+      max-height: 220px;
+      overflow: auto;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 840px) {
+      .topbar,
+      .uploader {
+        display: block;
+      }
+
+      .status {
+        margin-top: 8px;
+        text-align: left;
+      }
+
+      button {
+        width: 100%;
+        margin-top: 12px;
+      }
+
+      .results {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics-board {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .model-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <h1>Comparador de deteccion de objetos</h1>
+      <div id="status" class="status">Listo para cargar imagen</div>
+    </div>
+  </header>
+
+  <main>
+    <form id="uploadForm" class="uploader">
+      <div class="file-control">
+        <input id="imageInput" name="image" type="file" accept="image/*" required>
+      </div>
+      <button id="analyzeButton" type="submit">Analizar imagen</button>
+    </form>
+
+    <div id="error" class="error"></div>
+
+    <section id="preview" class="preview" aria-label="Imagen original">
+      <img id="originalImage" alt="Imagen original cargada">
+    </section>
+
+    <section id="metricsBoard" class="metrics-board" aria-label="Metricas comparativas">
+      <div class="metrics-panel">
+        <h2 class="section-title">Metricas a reportar</h2>
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-name">Tiempo de inferencia (s)</div>
+            <div id="timeMetric" class="metric-value">-</div>
+            <div class="metric-help">Tiempo que tarda cada modelo en analizar la imagen.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-name">Objetos detectados</div>
+            <div id="objectsMetric" class="metric-value">-</div>
+            <div class="metric-help">Cantidad de cajas generadas por cada modelo.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-name">Confianza promedio (%)</div>
+            <div id="confidenceMetric" class="metric-value">-</div>
+            <div class="metric-help">Promedio de confianza de las detecciones encontradas.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-name">Calidad visual de las cajas</div>
+            <div id="qualityMetric" class="metric-value">-</div>
+            <div class="metric-help">Estimacion visual segun confianza promedio y detecciones.</div>
+          </div>
+        </div>
+        <p class="note">La calidad visual es una estimacion automatica para apoyar la comparacion; la revision final depende de observar las cajas sobre la imagen.</p>
+      </div>
+
+      <div class="metrics-panel">
+        <h2 class="section-title">Comparativa visual</h2>
+        <div class="legend">
+          <span><i class="dot faster"></i>Faster R-CNN</span>
+          <span><i class="dot yolo"></i>YOLOv8</span>
+        </div>
+        <div class="chart-title">Tiempo de inferencia, menor es mejor</div>
+        <div id="timeChart"></div>
+        <div class="chart-title">Objetos detectados</div>
+        <div id="objectsChart"></div>
+        <div class="chart-title">Confianza promedio</div>
+        <div id="confidenceChart"></div>
+        <div class="chart-title">Calidad visual de las cajas</div>
+        <div id="qualityChart"></div>
+      </div>
+    </section>
+
+    <section class="results" aria-label="Resultados de modelos">
+      <article class="model">
+        <div class="model-header">
+          <h2>Faster R-CNN</h2>
+          <div id="fasterMetric" class="metric">Tiempo: - | Detecciones: -</div>
+        </div>
+        <div id="fasterImage" class="model-image">
+          <div class="empty">Sin resultado</div>
+        </div>
+        <pre id="fasterDetections" class="detections">Carga una imagen para iniciar.</pre>
+      </article>
+
+      <article class="model">
+        <div class="model-header">
+          <h2>YOLOv8</h2>
+          <div id="yoloMetric" class="metric">Tiempo: - | Detecciones: -</div>
+        </div>
+        <div id="yoloImage" class="model-image">
+          <div class="empty">Sin resultado</div>
+        </div>
+        <pre id="yoloDetections" class="detections">Carga una imagen para iniciar.</pre>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const imageInput = document.getElementById("imageInput");
+    const analyzeButton = document.getElementById("analyzeButton");
+    const statusText = document.getElementById("status");
+    const errorText = document.getElementById("error");
+    const preview = document.getElementById("preview");
+    const originalImage = document.getElementById("originalImage");
+    const metricsBoard = document.getElementById("metricsBoard");
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      errorText.textContent = "";
+
+      if (!file) {
+        preview.style.display = "none";
+        return;
+      }
+
+      originalImage.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+      statusText.textContent = "Imagen seleccionada";
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const file = imageInput.files[0];
+      if (!file) {
+        errorText.textContent = "Selecciona una imagen.";
+        return;
+      }
+
+      setLoading(true);
+      errorText.textContent = "";
+
+      const data = new FormData();
+      data.append("image", file);
+
+      try {
+        const response = await fetch("/analyze", {
+          method: "POST",
+          body: data,
+        });
+
+        const result = await readJsonResponse(response);
+        if (!response.ok) {
+          throw new Error(result.error || "No se pudo analizar la imagen.");
+        }
+
+        originalImage.src = result.original_url;
+        preview.style.display = "block";
+        renderModel("faster", result.faster);
+        renderModel("yolo", result.yolo);
+        renderMetrics(result);
+        statusText.textContent = "Comparacion completada";
+      } catch (error) {
+        errorText.textContent = error.message;
+        statusText.textContent = "Error";
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    async function readJsonResponse(response) {
+      const text = await response.text();
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        throw new Error(
+          "El servidor devolvio HTML en vez de JSON. Reinicia web_app.py y abre la pagina desde http://127.0.0.1:5000."
+        );
+      }
+    }
+
+    function setLoading(isLoading) {
+      analyzeButton.disabled = isLoading;
+      analyzeButton.textContent = isLoading ? "Analizando..." : "Analizar imagen";
+      statusText.textContent = isLoading ? "Ejecutando modelos..." : statusText.textContent;
+    }
+
+    function renderModel(prefix, model) {
+      document.getElementById(`${prefix}Metric`).textContent =
+        `Tiempo: ${model.metrics.inference_time}s | Objetos: ${model.metrics.detected_objects}`;
+
+      document.getElementById(`${prefix}Image`).innerHTML =
+        `<img src="${model.image_url}" alt="Resultado ${prefix}">`;
+
+      document.getElementById(`${prefix}Detections`).textContent =
+        formatDetections(model.detections);
+    }
+
+    function renderMetrics(result) {
+      metricsBoard.style.display = "grid";
+
+      document.getElementById("timeMetric").textContent =
+        bestLowerText(result, "inference_time", "s");
+      document.getElementById("objectsMetric").textContent =
+        `${result.faster.metrics.detected_objects} vs ${result.yolo.metrics.detected_objects}`;
+      document.getElementById("confidenceMetric").textContent =
+        bestHigherText(result, "average_confidence", "%");
+      document.getElementById("qualityMetric").textContent =
+        `${result.faster.metrics.box_quality.label} vs ${result.yolo.metrics.box_quality.label}`;
+
+      renderBarChart("timeChart", [
+        { label: "Faster", value: result.faster.metrics.inference_time, className: "faster", unit: "s" },
+        { label: "YOLOv8", value: result.yolo.metrics.inference_time, className: "yolo", unit: "s" },
+      ], true);
+
+      renderBarChart("objectsChart", [
+        { label: "Faster", value: result.faster.metrics.detected_objects, className: "faster", unit: "obj." },
+        { label: "YOLOv8", value: result.yolo.metrics.detected_objects, className: "yolo", unit: "obj." },
+      ]);
+
+      renderBarChart("confidenceChart", [
+        { label: "Faster", value: result.faster.metrics.average_confidence, className: "faster", unit: "%" },
+        { label: "YOLOv8", value: result.yolo.metrics.average_confidence, className: "yolo", unit: "%" },
+      ]);
+
+      renderBarChart("qualityChart", [
+        { label: "Faster", value: result.faster.metrics.box_quality.score, className: "faster", displayValue: result.faster.metrics.box_quality.label },
+        { label: "YOLOv8", value: result.yolo.metrics.box_quality.score, className: "yolo", displayValue: result.yolo.metrics.box_quality.label },
+      ]);
+    }
+
+    function bestLowerText(result, key, unit) {
+      const faster = result.faster.metrics[key];
+      const yolo = result.yolo.metrics[key];
+      const best = faster <= yolo ? `Faster ${faster}` : `YOLOv8 ${yolo}`;
+      return `${best} ${unit}`;
+    }
+
+    function bestHigherText(result, key, unit) {
+      const faster = result.faster.metrics[key];
+      const yolo = result.yolo.metrics[key];
+      const best = faster >= yolo ? `Faster ${faster}` : `YOLOv8 ${yolo}`;
+      return `${best}${unit}`;
+    }
+
+    function renderBarChart(elementId, rows, inverse = false) {
+      const container = document.getElementById(elementId);
+      const values = rows.map((row) => row.value);
+      const max = Math.max(...values, 1);
+      const min = Math.min(...values.filter((value) => value > 0), max);
+
+      container.innerHTML = rows.map((row) => {
+        const ratio = inverse
+          ? (min / Math.max(row.value, 0.001))
+          : (row.value / max);
+        const width = Math.max(4, Math.min(100, ratio * 100));
+
+        return `
+          <div class="chart-row">
+            <div>${row.label}</div>
+            <div class="chart-track">
+              <div class="chart-fill ${row.className}" style="width: ${width}%"></div>
+            </div>
+            <div class="chart-value">${row.displayValue || `${row.value} ${row.unit}`}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function formatDetections(detections) {
+      if (!detections.length) {
+        return "No se encontraron objetos.";
+      }
+
+      return detections.slice(0, 20).map((item, index) => {
+        const percent = Math.round(item.score * 100);
+        return `${index + 1}. ${item.class} - confianza ${percent}%`;
+      }).join("\n");
+    }
+  </script>
+</body>
+</html>
